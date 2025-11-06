@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NYC Business & Development Finder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .search-box {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        input[type="text"], input[type="number"] {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        input[type="number"] {
+            flex: 0 0 150px;
+        }
+        
+        .api-input {
+            width: 100%;
+            margin-bottom: 10px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        button {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 1.2em;
+        }
+        
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+        }
+        
+        .section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+            font-size: 1.5em;
+        }
+        
+        .business-card, .permit-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .business-card:hover, .permit-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .business-name, .permit-title {
+            font-weight: 600;
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .business-details, .permit-details {
+            font-size: 0.9em;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .business-details div, .permit-details div {
+            margin-bottom: 5px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-right: 5px;
+        }
+        
+        .badge-active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge-permit {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .badge-new {
+            background: #cce5ff;
+            color: #004085;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #f5c6cb;
+        }
+        
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-style: italic;
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #2196F3;
+            font-size: 0.9em;
+            color: #0d47a1;
+        }
+
+        .success-box {
+            background: #d4edda;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #28a745;
+            font-size: 0.9em;
+            color: #155724;
+        }
+
+        .setup-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .setup-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .setup-section code {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 5px;
+            display: block;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .setup-section ol {
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+
+        .setup-section li {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏙️ NYC Business & Development Finder</h1>
+            <p>Discover active businesses and upcoming developments in any NYC neighborhood</p>
+        </div>
+        
+        <div class="search-box">
+            <div class="info-box">
+                💡 <strong>Setup Required:</strong> Enter your serverless API endpoint below, or follow the deployment instructions
+            </div>
+            
+            <input type="text" 
+                   id="apiEndpoint" 
+                   class="api-input"
+                   placeholder="https://your-project.vercel.app/api/search"
+                   value="">
+            
+            <div class="input-group">
+                <input type="text" id="addressInput" placeholder="Enter NYC address..." value="Times Square, Manhattan">
+                <input type="number" id="radiusInput" placeholder="Radius (m)" value="500" min="100" max="5000" step="100">
+                <button onclick="searchArea()" id="searchBtn">Search Area</button>
+            </div>
+
+            <div class="setup-section">
+                <h3>🚀 Quick Deployment Guide</h3>
+                <ol>
+                    <li><strong>Create a new folder</strong> with this structure:
+<code>my-nyc-finder/
+├── api/
+│   └── search.js
+├── index.html
+└── vercel.json</code>
+                    </li>
+                    <li><strong>Copy the serverless function</strong> code (provided separately) into <code>api/search.js</code></li>
+                    <li><strong>Copy this HTML file</strong> as <code>index.html</code></li>
+                    <li><strong>Create vercel.json</strong>:
+<code>{
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}</code>
+                    </li>
+                    <li><strong>Deploy to Vercel:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li>Install Vercel CLI: <code style="display: inline; padding: 3px 8px;">npm i -g vercel</code></li>
+                            <li>Run: <code style="display: inline; padding: 3px 8px;">vercel</code></li>
+                            <li>Follow the prompts</li>
+                        </ul>
+                    </li>
+                    <li><strong>Or use Vercel's web interface:</strong> Visit <a href="https://vercel.com" target="_blank" style="color: #667eea;">vercel.com</a>, import from GitHub, or drag & drop your folder</li>
+                    <li><strong>Once deployed,</strong> paste your URL in the field above (e.g., <code style="display: inline; padding: 3px 8px;">https://my-nyc-finder.vercel.app/api/search</code>)</li>
+                </ol>
+            </div>
+        </div>
+        
+        <div id="loading" class="loading" style="display: none;">
+            <div>🔍 Searching for businesses and development activity...</div>
+        </div>
+        
+        <div id="error" style="display: none;"></div>
+        
+        <div id="results" class="results"></div>
+    </div>
+
+    <script>
+        let currentLocation = null;
+
+        // Load saved API endpoint
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = localStorage.getItem('apiEndpoint');
+            if (saved) {
+                document.getElementById('apiEndpoint').value = saved;
+            }
+        });
+
+        // Save API endpoint when changed
+        document.getElementById('apiEndpoint').addEventListener('change', (e) => {
+            localStorage.setItem('apiEndpoint', e.target.value);
+        });
+
+        async function searchArea() {
+            const address = document.getElementById('addressInput').value;
+            const radius = document.getElementById('radiusInput').value;
+            const apiEndpoint = document.getElementById('apiEndpoint').value.trim();
+            
+            if (!address) {
+                showError('Please enter an address');
+                return;
+            }
+
+            if (!apiEndpoint) {
+                showError('Please enter your API endpoint URL first. Follow the deployment guide above.');
+                return;
+            }
+            
+            document.getElementById('searchBtn').disabled = true;
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('results').innerHTML = '';
+            
+            try {
+                // Geocode the address
+                const coords = await geocodeAddress(address);
+                currentLocation = coords;
+                
+                // Fetch from serverless function
+                const data = await fetchFromAPI(apiEndpoint, coords.lat, coords.lng, radius);
+                
+                displayResults(data.businesses, data.permits);
+                
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                document.getElementById('searchBtn').disabled = false;
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+        
+        async function geocodeAddress(address) {
+            const encodedAddress = encodeURIComponent(address + ', New York City, NY');
+            const url = `https://nominatim.openstreetmap.org/search?q=${encodedAddress}&format=json&limit=1`;
+            
+            const response = await fetch(url, {
+                headers: {
+                    'User-Agent': 'NYC Business Finder'
+                }
+            });
+            
+            if (!response.ok) {
+                throw new Error('Unable to geocode address. Please try again.');
+            }
+            
+            const data = await response.json();
+            
+            if (!data || data.length === 0) {
+                throw new Error('Address not found. Please try a different address.');
+            }
+            
+            return {
+                lat: parseFloat(data[0].lat),
+                lng: parseFloat(data[0].lon)
+            };
+        }
+        
+        async function fetchFromAPI(endpoint, lat, lng, radius) {
+            const url = `${endpoint}?lat=${lat}&lng=${lng}&radius=${radius}`;
+            
+            const response = await fetch(url);
+            
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.error || `API Error: ${response.status}. Make sure your serverless function is deployed correctly.`);
+            }
+            
+            const data = await response.json();
+            
+            if (!data.success) {
+                throw new Error(data.error || 'Failed to fetch data');
+            }
+            
+            return data;
+        }
+        
+        function displayResults(businesses, permits) {
+            const resultsDiv = document.getElementById('results');
+            
+            // Success message
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success-box';
+            successDiv.innerHTML = '✅ <strong>Connected!</strong> Your serverless API is working correctly.';
+            document.getElementById('error').innerHTML = '';
+            document.getElementById('error').appendChild(successDiv);
+            document.getElementById('error').style.display = 'block';
+            
+            // Display businesses
+            const businessSection = document.createElement('div');
+            businessSection.className = 'section';
+            businessSection.innerHTML = `<h2>🏢 Active Businesses (${businesses.length})</h2>`;
+            
+            if (businesses.length === 0) {
+                businessSection.innerHTML += '<div class="empty">No businesses found in this area</div>';
+            } else {
+                businesses.slice(0, 20).forEach(business => {
+                    const card = document.createElement('div');
+                    card.className = 'business-card';
+                    
+                    const name = business.dba || business.business_name || 'Unnamed Business';
+                    const address = business.address_building 
+                        ? `${business.address_building} ${business.address_street_name || ''}`.trim()
+                        : 'Address not available';
+                    const industry = business.industry || 'Not specified';
+                    const licenseStatus = business.license_status || 'Active';
+                    
+                    card.innerHTML = `
+                        <div class="business-name">${name}</div>
+                        <div class="business-details">
+                            <div><span class="badge badge-active">${licenseStatus}</span></div>
+                            <div>📍 ${address}</div>
+                            <div>🏷️ ${industry}</div>
+                            ${business.borough ? `<div>📌 ${business.borough}</div>` : ''}
+                        </div>
+                    `;
+                    
+                    businessSection.appendChild(card);
+                });
+            }
+            
+            resultsDiv.appendChild(businessSection);
+            
+            // Display permits/development
+            const permitSection = document.createElement('div');
+            permitSection.className = 'section';
+            permitSection.innerHTML = `<h2>🏗️ Recent Development Activity (${permits.length})</h2>`;
+            
+            if (permits.length === 0) {
+                permitSection.innerHTML += '<div class="empty">No recent permit activity found</div>';
+            } else {
+                permits.slice(0, 20).forEach(permit => {
+                    const card = document.createElement('div');
+                    card.className = 'permit-card';
+                    
+                    const jobType = permit.job_type || 'Development Project';
+                    const address = permit.house__ 
+                        ? `${permit.house__} ${permit.street_name || ''}`.trim()
+                        : 'Address not available';
+                    const workType = permit.work_type || 'Not specified';
+                    const filingDate = permit.pre__filing_date 
+                        ? new Date(permit.pre__filing_date).toLocaleDateString()
+                        : 'Date unknown';
+                    
+                    card.innerHTML = `
+                        <div class="permit-title">${jobType}</div>
+                        <div class="permit-details">
+                            <div><span class="badge badge-permit">${workType}</span></div>
+                            <div>📍 ${address}</div>
+                            <div>📅 Filed: ${filingDate}</div>
+                            ${permit.borough ? `<div>📌 ${permit.borough}</div>` : ''}
+                            ${permit.job_status ? `<div>📊 Status: ${permit.job_status}</div>` : ''}
+                        </div>
+                    `;
+                    
+                    permitSection.appendChild(card);
+                });
+            }
+            
+            resultsDiv.appendChild(permitSection);
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.innerHTML = `<div class="error">❌ ${message}</div>`;
+            errorDiv.style.display = 'block';
+        }
+        
+        // Allow Enter key to trigger search
+        document.getElementById('addressInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchArea();
+        });
+        
+        document.getElementById('radiusInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchArea();
+        });
+    </script>
+</body>
+</html>
